@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>单机枪战</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hud">
+      <div class="stat"><span>生命</span><strong id="hp">300</strong></div>
+      <div class="stat"><span>体力</span><strong id="stamina">100</strong></div>
+      <div class="stat"><span>分数</span><strong id="score">0</strong></div>
+      <div class="stat"><span>货币</span><strong id="money">0</strong></div>
+      <div class="stat"><span>宝物</span><strong id="treasure">0</strong></div>
+      <div class="stat"><span>击杀</span><strong id="kills">0</strong></div>
+      <div class="stat"><span>波次</span><strong id="wave">1</strong></div>
+      <div class="stat"><span>道具</span><strong id="buff">无</strong></div>
+      <div class="stat"><span>武器</span><strong id="weapon">卡宾枪</strong></div>
+      <div class="stat"><span>弹药</span><strong id="ammo">30/180</strong></div>
+    </header>
+    <section class="stage-wrap">
+      <canvas id="stage" width="960" height="540"></canvas>
+      <div id="overlay" class="overlay hidden">
+        <h1 id="overlay-title">游戏结束</h1>
+        <p id="overlay-text">按 R 重新开始</p>
+      </div>
+    </section>
+    <footer class="tips">
+      <span>WASD 移动</span>
+      <span>鼠标或 ← → / Q E 转向</span>
+      <span>左键或空格射击</span>
+      <span>右键开镜（ADS）</span>
+      <span>Shift 冲刺</span>
+      <span>E 交互/搜刮/交易</span>
+      <span>商人中 A/D 选武器, F 购买, G 卖宝物</span>
+      <span>R 换弹（死亡后重开）</span>
+      <span>1~0、-、= 切武器槽</span>
+      <span>点击画布可锁定鼠标</span>
+      <span>拾取道具: 红+回血 / 青⚡攻速 / 金◆护盾</span>
+      <span>M 静音/恢复声音</span>
+      <span>P 暂停</span>
+      <span>R 重开</span>
+    </footer>
+  </main>
+  <script src="./game.js"></script>
+</body>
+</html>
