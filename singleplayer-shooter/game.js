@@ -2217,10 +2217,43 @@
     const viewFov = state.viewFov || FOV;
     const sprites = [];
 
-    const palettes = [
-      { armor: [162, 46, 58], trim: [226, 140, 158], visor: [255, 88, 118], eyes: [255, 206, 214] },
-      { armor: [104, 58, 162], trim: [178, 154, 232], visor: [174, 120, 255], eyes: [226, 214, 255] },
-      { armor: [68, 122, 168], trim: [134, 198, 234], visor: [92, 226, 255], eyes: [212, 252, 255] },
+    const appearances = [
+      {
+        skin: [225, 186, 158],
+        hair: [50, 34, 24],
+        jacket: [71, 87, 98],
+        vest: [48, 58, 66],
+        pants: [63, 69, 77],
+        boots: [28, 30, 34],
+        accent: [153, 173, 190],
+      },
+      {
+        skin: [192, 141, 110],
+        hair: [30, 28, 24],
+        jacket: [62, 76, 69],
+        vest: [42, 53, 48],
+        pants: [56, 64, 61],
+        boots: [25, 26, 30],
+        accent: [162, 188, 164],
+      },
+      {
+        skin: [148, 108, 84],
+        hair: [24, 18, 16],
+        jacket: [70, 74, 84],
+        vest: [50, 52, 60],
+        pants: [54, 58, 68],
+        boots: [23, 24, 28],
+        accent: [180, 170, 152],
+      },
+      {
+        skin: [108, 78, 63],
+        hair: [18, 14, 12],
+        jacket: [67, 80, 88],
+        vest: [45, 56, 62],
+        pants: [49, 55, 63],
+        boots: [20, 22, 24],
+        accent: [170, 182, 194],
+      },
     ];
 
     for (const e of state.enemies) {
@@ -2245,13 +2278,15 @@
       if (col < 0 || col >= W) continue;
       if (s.dist >= state.depth[col] + 0.08) continue;
 
-      const palette = palettes[s.e.variant % palettes.length];
+      const look = appearances[(s.e.variant + Math.floor(s.e.walkSeed * 5)) % appearances.length];
       const shade = clamp(1 - s.dist / 15, 0.2, 1);
       const hitBoost = s.e.hitTimer > 0 ? 0.32 : 0;
       const x = s.screenX;
       const yBase = H * 0.56 + s.size * 0.18;
       const bob = Math.sin(state.time * 8 + s.e.walkSeed) * s.size * 0.03;
       const legSwing = Math.sin(state.time * 10 + s.e.walkSeed) * s.size * 0.032;
+      const armSwing = Math.sin(state.time * 10 + s.e.walkSeed + Math.PI * 0.5) * s.size * 0.026;
+      const faceSeed = Math.floor(s.e.walkSeed * 1000) % 4;
 
       ctx.save();
       ctx.translate(x, yBase + bob);
@@ -2261,99 +2296,127 @@
       ctx.ellipse(0, s.size * 0.02, s.size * 0.18, s.size * 0.07, 0, 0, TAU);
       ctx.fill();
 
-      const armorMul = shade + hitBoost * 0.35;
-      const armorMain = shadeRgb(palette.armor, armorMul, hitBoost * 18);
-      const armorDark = shadeRgb(palette.armor, armorMul * 0.72);
-      const trimMain = shadeRgb(palette.trim, shade + hitBoost * 0.22);
+      const skinMain = shadeRgb(look.skin, shade * 1.04, hitBoost * 24);
+      const skinShadow = shadeRgb(look.skin, shade * 0.76, hitBoost * 12);
+      const hairMain = shadeRgb(look.hair, shade * 0.96, hitBoost * 8);
+      const jacketMain = shadeRgb(look.jacket, shade * 1.03, hitBoost * 22);
+      const jacketDark = shadeRgb(look.jacket, shade * 0.68, hitBoost * 10);
+      const vestMain = shadeRgb(look.vest, shade * 0.98, hitBoost * 16);
+      const pantsMain = shadeRgb(look.pants, shade * 0.92, hitBoost * 10);
+      const pantsDark = shadeRgb(look.pants, shade * 0.64);
+      const bootsMain = shadeRgb(look.boots, shade * 0.9);
+      const accentMain = shadeRgb(look.accent, shade * 1.05, hitBoost * 20);
 
-      // Legs
-      ctx.fillStyle = armorDark;
+      // Legs (pants)
+      ctx.fillStyle = pantsMain;
       ctx.beginPath();
       ctx.ellipse(-s.size * 0.07, -s.size * 0.06 + legSwing, s.size * 0.06, s.size * 0.16, 0, 0, TAU);
       ctx.ellipse(s.size * 0.07, -s.size * 0.06 - legSwing, s.size * 0.06, s.size * 0.16, 0, 0, TAU);
       ctx.fill();
 
-      ctx.fillStyle = shadeRgb([34, 16, 20], shade);
+      ctx.fillStyle = pantsDark;
+      ctx.fillRect(-s.size * 0.11, -s.size * 0.02 + legSwing * 0.25, s.size * 0.04, s.size * 0.13);
+      ctx.fillRect(s.size * 0.07, -s.size * 0.02 - legSwing * 0.25, s.size * 0.04, s.size * 0.13);
+
+      ctx.fillStyle = bootsMain;
       ctx.fillRect(-s.size * 0.14, s.size * 0.02, s.size * 0.09, s.size * 0.05);
       ctx.fillRect(s.size * 0.05, s.size * 0.02, s.size * 0.09, s.size * 0.05);
 
-      // Torso
-      const torsoGrad = ctx.createLinearGradient(0, -s.size * 0.82, 0, -s.size * 0.15);
-      torsoGrad.addColorStop(0, shadeRgb(palette.armor, armorMul * 1.1, 16));
-      torsoGrad.addColorStop(1, armorDark);
+      // Torso (jacket + vest)
+      const torsoGrad = ctx.createLinearGradient(0, -s.size * 0.84, 0, -s.size * 0.14);
+      torsoGrad.addColorStop(0, jacketMain);
+      torsoGrad.addColorStop(1, jacketDark);
       ctx.fillStyle = torsoGrad;
       ctx.beginPath();
-      ctx.moveTo(-s.size * 0.18, -s.size * 0.12);
-      ctx.lineTo(-s.size * 0.22, -s.size * 0.48);
-      ctx.quadraticCurveTo(0, -s.size * 0.84, s.size * 0.22, -s.size * 0.48);
-      ctx.lineTo(s.size * 0.18, -s.size * 0.12);
+      ctx.moveTo(-s.size * 0.17, -s.size * 0.12);
+      ctx.lineTo(-s.size * 0.2, -s.size * 0.5);
+      ctx.quadraticCurveTo(0, -s.size * 0.82, s.size * 0.2, -s.size * 0.5);
+      ctx.lineTo(s.size * 0.17, -s.size * 0.12);
       ctx.closePath();
       ctx.fill();
 
-      // Chest plate
-      ctx.fillStyle = trimMain;
-      ctx.fillRect(-s.size * 0.11, -s.size * 0.52, s.size * 0.22, s.size * 0.19);
+      ctx.fillStyle = vestMain;
+      ctx.fillRect(-s.size * 0.11, -s.size * 0.54, s.size * 0.22, s.size * 0.25);
 
-      ctx.fillStyle = shadeRgb([36, 20, 26], shade);
-      ctx.fillRect(-s.size * 0.08, -s.size * 0.47, s.size * 0.16, s.size * 0.04);
-      ctx.fillRect(-s.size * 0.08, -s.size * 0.40, s.size * 0.16, s.size * 0.04);
+      ctx.fillStyle = accentMain;
+      ctx.fillRect(-s.size * 0.085, -s.size * 0.49, s.size * 0.17, s.size * 0.035);
+      ctx.fillRect(-s.size * 0.085, -s.size * 0.43, s.size * 0.17, s.size * 0.035);
+      ctx.fillRect(-s.size * 0.04, -s.size * 0.365, s.size * 0.08, s.size * 0.045);
 
-      // Shoulders
-      ctx.fillStyle = armorMain;
+      // Shoulders / arms
+      ctx.fillStyle = jacketMain;
       ctx.beginPath();
       ctx.ellipse(-s.size * 0.2, -s.size * 0.52, s.size * 0.08, s.size * 0.09, 0, 0, TAU);
       ctx.ellipse(s.size * 0.2, -s.size * 0.52, s.size * 0.08, s.size * 0.09, 0, 0, TAU);
       ctx.fill();
 
-      // Arms
-      ctx.fillStyle = armorDark;
+      ctx.fillStyle = jacketDark;
       ctx.beginPath();
-      ctx.ellipse(-s.size * 0.26, -s.size * 0.37 - legSwing * 0.45, s.size * 0.055, s.size * 0.16, -0.2, 0, TAU);
-      ctx.ellipse(s.size * 0.26, -s.size * 0.37 + legSwing * 0.45, s.size * 0.055, s.size * 0.16, 0.2, 0, TAU);
+      ctx.ellipse(-s.size * 0.25, -s.size * 0.37 - armSwing * 0.42, s.size * 0.053, s.size * 0.16, -0.22, 0, TAU);
+      ctx.ellipse(s.size * 0.25, -s.size * 0.37 + armSwing * 0.42, s.size * 0.053, s.size * 0.16, 0.22, 0, TAU);
       ctx.fill();
 
-      // Helmet + head
-      ctx.fillStyle = shadeRgb([38, 18, 24], shade);
+      ctx.fillStyle = skinShadow;
       ctx.beginPath();
-      ctx.ellipse(0, -s.size * 0.66, s.size * 0.11, s.size * 0.13, 0, 0, TAU);
+      ctx.arc(-s.size * 0.28, -s.size * 0.29 - armSwing * 0.2, s.size * 0.025, 0, TAU);
+      ctx.arc(s.size * 0.28, -s.size * 0.29 + armSwing * 0.2, s.size * 0.025, 0, TAU);
       ctx.fill();
 
-      const helmetGrad = ctx.createLinearGradient(0, -s.size * 0.88, 0, -s.size * 0.56);
-      helmetGrad.addColorStop(0, shadeRgb(palette.trim, shade * 1.1, 18));
-      helmetGrad.addColorStop(1, shadeRgb(palette.armor, shade * 0.88));
-      ctx.fillStyle = helmetGrad;
+      // Rifle silhouette held across torso.
+      ctx.save();
+      ctx.translate(-s.size * 0.02, -s.size * 0.36);
+      ctx.rotate(-0.22 + Math.sin(state.time * 10 + s.e.walkSeed) * 0.02);
+      ctx.fillStyle = shadeRgb([46, 50, 58], shade * 0.95, hitBoost * 8);
+      ctx.fillRect(-s.size * 0.2, -s.size * 0.02, s.size * 0.42, s.size * 0.04);
+      ctx.fillStyle = shadeRgb([76, 82, 90], shade * 0.9, hitBoost * 6);
+      ctx.fillRect(-s.size * 0.09, -s.size * 0.045, s.size * 0.18, s.size * 0.03);
+      ctx.fillStyle = shadeRgb([30, 32, 38], shade * 0.85);
+      ctx.fillRect(s.size * 0.2, -s.size * 0.012, s.size * 0.075, s.size * 0.024);
+      ctx.fillRect(-s.size * 0.02, s.size * 0.02, s.size * 0.05, s.size * 0.055);
+      ctx.restore();
+
+      ctx.fillStyle = skinMain;
       ctx.beginPath();
-      ctx.ellipse(0, -s.size * 0.72, s.size * 0.16, s.size * 0.16, 0, 0, TAU);
+      ctx.ellipse(0, -s.size * 0.68, s.size * 0.11, s.size * 0.14, 0, 0, TAU);
       ctx.fill();
 
-      ctx.fillStyle = shadeRgb(palette.visor, shade * 1.15, hitBoost * 26);
-      ctx.fillRect(-s.size * 0.09, -s.size * 0.73, s.size * 0.18, s.size * 0.06);
+      ctx.fillStyle = skinShadow;
+      ctx.fillRect(-s.size * 0.032, -s.size * 0.57, s.size * 0.064, s.size * 0.032);
 
-      ctx.fillStyle = shadeRgb(palette.eyes, shade * 1.1 + hitBoost * 0.2);
+      // Hair + simple face features.
+      ctx.fillStyle = hairMain;
       ctx.beginPath();
-      ctx.arc(-s.size * 0.035, -s.size * 0.70, s.size * 0.014, 0, TAU);
-      ctx.arc(s.size * 0.035, -s.size * 0.70, s.size * 0.014, 0, TAU);
+      ctx.ellipse(0, -s.size * 0.74, s.size * 0.105, s.size * 0.07, 0, Math.PI, TAU);
       ctx.fill();
 
-      // Antenna / horn detail
-      ctx.strokeStyle = shadeRgb(palette.trim, shade * 0.9 + hitBoost * 0.2);
-      ctx.lineWidth = Math.max(1, s.size * 0.012);
+      if (faceSeed === 1) {
+        ctx.fillRect(-s.size * 0.08, -s.size * 0.71, s.size * 0.16, s.size * 0.022);
+      } else if (faceSeed === 2) {
+        ctx.fillStyle = shadeRgb([58, 65, 70], shade * 0.88);
+        ctx.fillRect(-s.size * 0.1, -s.size * 0.66, s.size * 0.2, s.size * 0.05);
+      } else if (faceSeed === 3) {
+        ctx.fillStyle = shadeRgb([45, 35, 28], shade * 0.9);
+        ctx.fillRect(-s.size * 0.04, -s.size * 0.605, s.size * 0.08, s.size * 0.03);
+      }
+
+      ctx.fillStyle = shadeRgb([34, 28, 26], shade * 0.9 + hitBoost * 0.15);
       ctx.beginPath();
-      ctx.moveTo(-s.size * 0.08, -s.size * 0.83);
-      ctx.lineTo(-s.size * 0.14, -s.size * 0.95);
-      ctx.moveTo(s.size * 0.08, -s.size * 0.83);
-      ctx.lineTo(s.size * 0.14, -s.size * 0.95);
+      ctx.arc(-s.size * 0.03, -s.size * 0.685, s.size * 0.012, 0, TAU);
+      ctx.arc(s.size * 0.03, -s.size * 0.685, s.size * 0.012, 0, TAU);
+      ctx.fill();
+
+      ctx.strokeStyle = shadeRgb([55, 39, 31], shade * 0.82 + hitBoost * 0.16);
+      ctx.lineWidth = Math.max(1, s.size * 0.01);
+      ctx.beginPath();
+      ctx.moveTo(0, -s.size * 0.668);
+      ctx.lineTo(0, -s.size * 0.648);
+      ctx.moveTo(-s.size * 0.02, -s.size * 0.625);
+      ctx.lineTo(s.size * 0.02, -s.size * 0.625);
       ctx.stroke();
 
-      ctx.fillStyle = shadeRgb(palette.visor, shade * 1.2, 18);
-      ctx.beginPath();
-      ctx.arc(-s.size * 0.14, -s.size * 0.95, s.size * 0.017, 0, TAU);
-      ctx.arc(s.size * 0.14, -s.size * 0.95, s.size * 0.017, 0, TAU);
-      ctx.fill();
-
-      // Edge highlight
+      // Light edge highlight.
       ctx.fillStyle = `rgba(255,255,255,${0.08 * shade})`;
-      ctx.fillRect(-s.size * 0.08, -s.size * 0.86, s.size * 0.16, s.size * 0.03);
+      ctx.fillRect(-s.size * 0.075, -s.size * 0.82, s.size * 0.15, s.size * 0.026);
 
       const hpRatio = clamp(s.e.hp / s.e.maxHp, 0, 1);
       const barW = s.size * 0.36;
